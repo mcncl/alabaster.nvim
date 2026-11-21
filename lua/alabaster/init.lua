@@ -1,40 +1,10 @@
 local M = {}
 
 M.config = {
-  style = nil, -- nil means: check cache, then use vim.o.background
+  style = nil, -- nil means: follow vim.o.background
   transparent = false,
   italic_comments = false,
 }
-
-local function get_cache_path()
-  return vim.fn.stdpath("cache") .. "/alabaster"
-end
-
-local function read_cached_style()
-  local path = get_cache_path()
-  local file = io.open(path, "r")
-  if file then
-    local style = file:read("*l")
-    file:close()
-    if style == "dark" or style == "light" then
-      return style
-    end
-  end
-  return nil
-end
-
-local function write_cached_style(style)
-  local cache_dir = vim.fn.stdpath("cache")
-  if not pcall(vim.fn.mkdir, cache_dir, "p") then
-    return
-  end
-  local path = get_cache_path()
-  local file = io.open(path, "w")
-  if file then
-    file:write(style)
-    file:close()
-  end
-end
 
 M.colors = {
   light = {
@@ -149,19 +119,32 @@ function M.setup(opts)
   assert(cfg.style == nil or cfg.style == "light" or cfg.style == "dark", 'Alabaster: style must be "light" or "dark"')
   M.config = cfg
 
+  local reloading = vim.g.colors_name == "alabaster"
   vim.cmd("hi clear")
   if vim.fn.exists("syntax_on") == 1 then
     vim.cmd("syntax reset")
   end
 
-  -- Priority: explicit config > cached > vim.o.background
-  local style = cfg.style or read_cached_style() or vim.o.background
+  local style = cfg.style or vim.o.background
   local c = M.colors[style]
 
-  -- Changing 'background' must not reload the colorscheme during setup.
-  vim.g.colors_name = nil
-  vim.o.background = style
-  vim.g.colors_name = "alabaster"
+  if vim.o.background == style then
+    vim.g.colors_name = "alabaster"
+  elseif reloading then
+    -- Neovim may be reloading us because 'background' changed, and it discards
+    -- a colorscheme that sets 'background' back. Restore the pinned style after.
+    vim.g.colors_name = "alabaster"
+    vim.schedule(function()
+      if M.config.style == style then
+        vim.o.background = style
+      end
+    end)
+  else
+    -- Changing 'background' must not reload the colorscheme during setup.
+    vim.g.colors_name = nil
+    vim.o.background = style
+    vim.g.colors_name = "alabaster"
+  end
 
   local bg = cfg.transparent and "NONE" or c.bg
   local float_bg = cfg.transparent and "NONE" or c.line_highlight
@@ -631,14 +614,19 @@ function M.setup(opts)
   vim.api.nvim_create_user_command("Alabaster", function(opts)
     local arg = opts.args:lower()
     if arg == "toggle" then
-      arg = style == "dark" and "light" or "dark"
+      arg = vim.o.background == "dark" and "light" or "dark"
     end
     if arg ~= "dark" and arg ~= "light" then
       print("Alabaster: usage - :Alabaster [dark|light|toggle]")
       return
     end
-    M.setup({ style = arg })
-    write_cached_style(arg)
+    -- Let 'background' drive the style so other plugins see the change too.
+    M.config.style = nil
+    local reloads = vim.g.colors_name == "alabaster" and vim.o.background ~= arg
+    vim.o.background = arg
+    if not reloads then
+      vim.cmd.colorscheme("alabaster")
+    end
   end, {
     nargs = 1,
     complete = function()

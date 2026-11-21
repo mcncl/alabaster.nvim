@@ -1,12 +1,9 @@
 -- Run from the repository root: nvim --clean --headless -l tests/theme.lua
-local cache_root = vim.fn.tempname()
-vim.env.XDG_CACHE_HOME = cache_root
 vim.opt.runtimepath:prepend(vim.fn.getcwd())
 
 local failures = 0
 local function test(name, run)
   vim.g.colors_name = nil
-  vim.fn.delete(cache_root, "rf")
   package.loaded.alabaster = nil
   local ok, err = pcall(run)
   if ok then
@@ -21,25 +18,43 @@ local function hl(name)
   return vim.api.nvim_get_hl(0, { name = name, link = false })
 end
 
-test("toggle follows the displayed style and persists it", function()
+test("toggle follows the displayed style", function()
   vim.o.background = "dark"
   vim.cmd.colorscheme("alabaster")
   assert(vim.o.background == "dark")
   vim.cmd("Alabaster toggle")
   assert(vim.o.background == "light", "first toggle must switch dark to light")
-  assert(vim.fn.readfile(vim.fn.stdpath("cache") .. "/alabaster")[1] == "light")
   vim.cmd("Alabaster toggle")
   assert(vim.o.background == "dark")
 end)
 
-test("cached style wins over background, explicit style wins over cache", function()
-  vim.fn.mkdir(vim.fn.stdpath("cache"), "p")
-  vim.fn.writefile({ "light" }, vim.fn.stdpath("cache") .. "/alabaster")
-  vim.o.background = "dark"
+test("style follows background unless explicitly set", function()
+  vim.o.background = "light"
   vim.cmd.colorscheme("alabaster")
-  assert(vim.o.background == "light")
-  require("alabaster").setup({ style = "dark" })
+  assert(hl("Normal").fg == tonumber(require("alabaster").colors.light.fg:sub(2), 16))
+  vim.o.background = "dark"
+  assert(hl("Normal").fg == tonumber(require("alabaster").colors.dark.fg:sub(2), 16))
+  require("alabaster").setup({ style = "light" })
+  vim.o.background = "dark"
+  vim.wait(100, function()
+    return vim.o.background == "light"
+  end)
+  assert(vim.o.background == "light", "explicit style must win over background")
+  assert(vim.g.colors_name == "alabaster")
+  assert(hl("Normal").fg == tonumber(require("alabaster").colors.light.fg:sub(2), 16))
+end)
+
+test(":Alabaster overrides an explicit style for the session", function()
+  require("alabaster").setup({ style = "light" })
+  vim.cmd("Alabaster dark")
   assert(vim.o.background == "dark")
+  assert(hl("Normal").fg == tonumber(require("alabaster").colors.dark.fg:sub(2), 16))
+end)
+
+test(":Alabaster reloads when background already matches", function()
+  vim.o.background = "dark"
+  vim.cmd.colorscheme("default")
+  vim.cmd("Alabaster dark")
   assert(vim.g.colors_name == "alabaster")
 end)
 
@@ -80,14 +95,4 @@ test("options survive colorscheme reloads and style switches", function()
   assert(hl("@comment").italic)
 end)
 
-test("style switching still works when the cache directory is unavailable", function()
-  require("alabaster").setup({ style = "light" })
-  vim.fn.mkdir(cache_root, "p")
-  vim.fn.writefile({ "not a directory" }, vim.fn.stdpath("cache"))
-  vim.cmd("Alabaster dark")
-  assert(vim.o.background == "dark")
-  assert(hl("Normal").fg == tonumber(require("alabaster").colors.dark.fg:sub(2), 16))
-end)
-
-vim.fn.delete(cache_root, "rf")
 vim.cmd(failures == 0 and "qa!" or "cquit")
