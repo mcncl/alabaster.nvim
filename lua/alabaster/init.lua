@@ -196,7 +196,7 @@ function M.setup(opts)
     Error = { fg = c.invalid_fg, bg = c.invalid_bg },
     Todo = { fg = c.comment },
 
-    CursorLine = { bg = float_bg },
+    CursorLine = { bg = c.line_highlight },
     CursorLineNr = { fg = c.fg },
     LineNr = { fg = c.line_number },
     SignColumn = { bg = bg },
@@ -252,10 +252,10 @@ function M.setup(opts)
     Conceal = { fg = c.punctuation },
 
     -- Columns & Lines
-    ColorColumn = { bg = float_bg },
-    CursorColumn = { bg = float_bg },
-    CursorLineFold = { fg = c.line_number, bg = float_bg },
-    CursorLineSign = { bg = float_bg },
+    ColorColumn = { bg = c.line_highlight },
+    CursorColumn = { bg = c.line_highlight },
+    CursorLineFold = { fg = c.line_number, bg = c.line_highlight },
+    CursorLineSign = { bg = c.line_highlight },
 
     -- Navigation & Selection
     Directory = { fg = c.entity },
@@ -509,7 +509,7 @@ function M.setup(opts)
     WhichKeySeparator = { fg = c.punctuation },
     WhichKeyDesc = { fg = c.fg },
     WhichKeyValue = { fg = c.punctuation },
-    WhichKeyFloat = { bg = c.line_highlight },
+    WhichKeyFloat = { bg = float_bg },
     WhichKeyBorder = { fg = c.line_number },
 
     -- Lazy.nvim
@@ -567,18 +567,18 @@ function M.setup(opts)
     NoiceCmdline = { fg = c.fg },
     NoiceCmdlineIcon = { fg = c.entity },
     NoiceCmdlineIconSearch = { fg = c.warning },
-    NoiceCmdlinePopup = { fg = c.fg, bg = c.line_highlight },
+    NoiceCmdlinePopup = { fg = c.fg, bg = float_bg },
     NoiceCmdlinePopupBorder = { fg = c.line_number },
     NoiceCmdlinePopupBorderSearch = { fg = c.warning },
     NoiceCmdlinePrompt = { fg = c.entity },
-    NoiceConfirm = { fg = c.fg, bg = c.line_highlight },
+    NoiceConfirm = { fg = c.fg, bg = float_bg },
     NoiceConfirmBorder = { fg = c.line_number },
     NoiceFormatConfirm = { fg = c.fg },
     NoiceFormatConfirmDefault = { fg = c.entity },
-    NoiceMini = { fg = c.fg, bg = c.line_highlight },
-    NoicePopup = { fg = c.fg, bg = c.line_highlight },
+    NoiceMini = { fg = c.fg, bg = float_bg },
+    NoicePopup = { fg = c.fg, bg = float_bg },
     NoicePopupBorder = { fg = c.line_number },
-    NoicePopupmenu = { fg = c.fg, bg = c.line_highlight },
+    NoicePopupmenu = { fg = c.fg, bg = float_bg },
     NoicePopupmenuBorder = { fg = c.line_number },
     NoicePopupmenuMatch = { fg = c.entity, bold = true },
     NoicePopupmenuSelected = { bg = c.selection_highlight },

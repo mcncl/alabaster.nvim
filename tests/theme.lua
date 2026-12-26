@@ -95,4 +95,19 @@ test("options survive colorscheme reloads and style switches", function()
   assert(hl("@comment").italic)
 end)
 
+test("transparency clears floats but keeps cursor and column guides", function()
+  for _, style in ipairs({ "light", "dark" }) do
+    require("alabaster").setup({ style = style, transparent = true })
+    for _, group in ipairs({ "CursorLine", "CursorColumn", "ColorColumn", "CursorLineFold", "CursorLineSign" }) do
+      assert(hl(group).bg ~= nil, style .. ": " .. group .. " must stay visible")
+    end
+    for _, group in ipairs({ "WhichKeyFloat", "NoicePopup", "NoiceCmdlinePopup", "NoiceMini" }) do
+      assert(hl(group).bg == nil, style .. ": " .. group .. " must be transparent")
+    end
+    assert(dofile("lua/lualine/themes/alabaster.lua").normal.c.bg == "NONE", style)
+  end
+  require("alabaster").setup({ transparent = false })
+  assert(dofile("lua/lualine/themes/alabaster.lua").normal.c.bg ~= "NONE")
+end)
+
 vim.cmd(failures == 0 and "qa!" or "cquit")
