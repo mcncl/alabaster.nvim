@@ -18,6 +18,12 @@ local function hl(name)
   return vim.api.nvim_get_hl(0, { name = name, link = false })
 end
 
+-- The color a group draws with, after links and capture-name fallback.
+local function fg(name)
+  local id = vim.fn.synIDtrans(vim.fn.hlID(name))
+  return vim.fn.synIDattr(id, "fg#", "gui"):upper()
+end
+
 test("toggle follows the displayed style", function()
   vim.o.background = "dark"
   vim.cmd.colorscheme("alabaster")
@@ -95,6 +101,34 @@ test("options survive colorscheme reloads and style switches", function()
   assert(hl("@comment").italic)
 end)
 
+test("language server tokens highlight definitions but not uses", function()
+  for _, style in ipairs({ "light", "dark" }) do
+    require("alabaster").setup({ style = style })
+    local entity = require("alabaster").colors[style].entity
+    for _, kind in ipairs({ "class", "enum", "function", "interface", "macro", "method", "namespace", "struct" }) do
+      local token = "@lsp.type." .. kind
+      assert(fg(token .. ".rust") == "", style .. ": " .. token .. " must keep the color underneath")
+      for _, modifier in ipairs({ "declaration", "definition" }) do
+        token = "@lsp.typemod." .. kind .. "." .. modifier .. ".rust"
+        assert(fg(token) == entity, style .. ": " .. token)
+      end
+    end
+    -- Some servers send booleans as keywords and whole strings with escapes.
+    assert(fg("@lsp.type.keyword") == "" and fg("@lsp.type.string") == "", style)
+    assert(fg("@lsp.mod.readonly.cpp") == "", style .. ": const methods are not constants")
+  end
+end)
+
+test("built-in calls, macros and constructors are not highlighted", function()
+  local entity = require("alabaster").colors.light.entity
+  require("alabaster").setup({ style = "light" })
+  for _, capture in ipairs({ "@function.builtin.lua", "@function.macro.rust", "@constructor.python" }) do
+    assert(fg(capture) == "", capture)
+  end
+  assert(fg("@module.builtin.lua") == require("alabaster").colors.light.fg)
+  assert(fg("@function.macro.c") == entity, "C uses @function.macro for macro definitions")
+end)
+
 test("transparency clears floats but keeps cursor and column guides", function()
   for _, style in ipairs({ "light", "dark" }) do
     require("alabaster").setup({ style = style, transparent = true })
@@ -108,6 +142,47 @@ test("transparency clears floats but keeps cursor and column guides", function()
   end
   require("alabaster").setup({ transparent = false })
   assert(dofile("lua/lualine/themes/alabaster.lua").normal.c.bg ~= "NONE")
+end)
+
+test("keywords stay plain in syntax files without Treesitter", function()
+  vim.cmd("syntax on")
+  require("alabaster").setup({ style = "light" })
+  local plain = require("alabaster").colors.light.fg
+  -- Each word is a keyword that its syntax file links to a highlighted group.
+  for syntax, sample in pairs({
+    clojure = { "(let [a b] c)", "let" },
+    groovy = { "def a = b", "def" },
+    javascript = { "function f() { }", "function" },
+    lua = { "function f() end", "function", "end" },
+    scala = { "private lazy val a = b", "private", "lazy" },
+    sql = { "SELECT a FROM b WHERE c", "SELECT", "FROM", "WHERE" },
+    swift = { "deinit { }", "deinit" },
+    typescript = { "export const a = b as C", "export", "const", "as" },
+    vim = { "function! F() abort", "function", "abort" },
+    zig = { "const a = b; return a;", "const", "return" },
+  }) do
+    vim.cmd("enew!")
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, { sample[1] })
+    vim.bo.syntax = syntax
+    for i = 2, #sample do
+      local group = vim.fn.synIDattr(vim.fn.synID(1, sample[1]:find(sample[i], 1, true), 1), "name")
+      assert(group ~= "", syntax .. ": no syntax group for " .. sample[i])
+      local color = fg(group)
+      assert(color == "" or color == plain, syntax .. ": " .. sample[i] .. " is " .. group .. " " .. color)
+    end
+  end
+end)
+
+test("symbols are constants and Clojure def and let are plain", function()
+  for _, style in ipairs({ "light", "dark" }) do
+    require("alabaster").setup({ style = style })
+    local c = require("alabaster").colors[style]
+    for _, language in ipairs({ "clojure", "elixir", "ruby" }) do
+      assert(fg("@string.special.symbol." .. language) == c.constant, style .. ": " .. language)
+    end
+    assert(fg("@keyword.clojure") == c.fg, style .. ": def and let must be plain")
+    assert(fg("@string.special.symbol.blood") == c.escape, style .. ": Bloodlang uses it for quote splices")
+  end
 end)
 
 vim.cmd(failures == 0 and "qa!" or "cquit")

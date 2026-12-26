@@ -150,6 +150,9 @@ function M.setup(opts)
   local float_bg = cfg.transparent and "NONE" or c.line_highlight
   local comment_style = cfg.italic_comments and { fg = c.comment, italic = true } or { fg = c.comment }
 
+  -- Adds no color, so the Treesitter or syntax color underneath stays visible.
+  local unstyled = {}
+
   local highlights = {
     Normal = { fg = c.fg, bg = bg },
     NormalFloat = { fg = c.fg, bg = float_bg },
@@ -311,6 +314,12 @@ function M.setup(opts)
     LspCodeLensSeparator = { fg = c.line_number },
     LspInlayHint = { fg = c.line_number, bg = float_bg },
 
+    -- Syntax files that link calls or braces to Function
+    javaScriptBraces = { link = "Delimiter" },
+    pythonBuiltin = { fg = c.fg },
+    rustFuncCall = { fg = c.fg },
+    typescriptBraces = { link = "Delimiter" },
+
     -- Treesitter
     ["@comment"] = comment_style,
     ["@string"] = { link = "String" },
@@ -322,8 +331,11 @@ function M.setup(opts)
     ["@constant"] = { link = "Constant" },
     ["@constant.builtin"] = { link = "Constant" },
     ["@function"] = { link = "Function" },
-    ["@function.builtin"] = { link = "Function" },
-    ["@function.macro"] = { link = "Function" },
+    ["@function.builtin"] = unstyled,
+    ["@function.macro"] = unstyled,
+    -- C and C++ use this capture where a macro is defined.
+    ["@function.macro.c"] = { link = "Function" },
+    ["@function.macro.cpp"] = { link = "Function" },
     ["@keyword"] = { fg = c.fg },
     ["@keyword.function"] = { fg = c.fg },
     ["@keyword.operator"] = { fg = c.fg },
@@ -341,7 +353,6 @@ function M.setup(opts)
     ["@tag.delimiter"] = { fg = c.punctuation },
     ["@symbol"] = { fg = c.constant },
     ["@symbol.clojure"] = { fg = c.constant },
-    ["@keyword.clojure"] = { fg = c.constant },
     ["@namespace"] = { fg = c.entity },
     ["@function.call"] = { fg = c.fg },
     ["@function.method.call"] = { fg = c.fg },
@@ -353,12 +364,16 @@ function M.setup(opts)
 
     -- Treesitter (newer captures)
     ["@module"] = { fg = c.entity },
+    ["@module.builtin"] = { fg = c.fg },
     ["@property"] = { fg = c.fg },
-    ["@constructor"] = { fg = c.entity },
+    ["@constructor"] = unstyled,
+    ["@constructor.lua"] = { fg = c.punctuation }, -- table braces
     ["@attribute"] = { fg = c.constant },
     ["@label"] = { fg = c.fg },
     ["@character.special"] = { fg = c.escape },
     ["@string.special"] = { fg = c.escape },
+    ["@string.special.symbol"] = { fg = c.constant },
+    ["@string.special.symbol.blood"] = { fg = c.escape }, -- quote splices, not symbols
     ["@string.special.url"] = { fg = c.entity, underline = true },
     ["@string.special.path"] = { fg = c.string },
 
@@ -386,26 +401,28 @@ function M.setup(opts)
     ["@markup.list.unchecked"] = { fg = c.punctuation },
 
     -- LSP Semantic Tokens
-    ["@lsp.type.class"] = { fg = c.entity },
+    ["@lsp.type.class"] = unstyled,
     ["@lsp.type.decorator"] = { fg = c.constant },
-    ["@lsp.type.enum"] = { fg = c.entity },
+    ["@lsp.type.enum"] = unstyled,
     ["@lsp.type.enumMember"] = { fg = c.constant },
-    ["@lsp.type.function"] = { link = "Function" },
-    ["@lsp.type.interface"] = { fg = c.entity },
-    ["@lsp.type.macro"] = { link = "Function" },
-    ["@lsp.type.method"] = { link = "Function" },
-    ["@lsp.type.namespace"] = { fg = c.entity },
+    ["@lsp.type.function"] = unstyled,
+    ["@lsp.type.interface"] = unstyled,
+    ["@lsp.type.keyword"] = unstyled,
+    ["@lsp.type.macro"] = unstyled,
+    ["@lsp.type.method"] = unstyled,
+    ["@lsp.type.namespace"] = unstyled,
     ["@lsp.type.parameter"] = { fg = c.fg },
     ["@lsp.type.property"] = { fg = c.fg },
-    ["@lsp.type.struct"] = { fg = c.entity },
+    ["@lsp.type.string"] = unstyled,
+    ["@lsp.type.struct"] = unstyled,
     ["@lsp.type.type"] = { fg = c.fg },
-    ["@lsp.type.typeParameter"] = { fg = c.entity },
+    ["@lsp.type.typeParameter"] = unstyled,
     ["@lsp.type.variable"] = { fg = c.fg },
     ["@lsp.type.comment"] = { link = "Comment" },
     ["@lsp.mod.deprecated"] = { strikethrough = true },
-    ["@lsp.mod.readonly"] = { fg = c.constant },
     ["@lsp.mod.defaultLibrary"] = { link = "@variable.builtin" },
-    ["@lsp.typemod.function.defaultLibrary"] = { link = "@function.builtin" },
+    ["@lsp.typemod.property.readonly"] = { fg = c.constant },
+    ["@lsp.typemod.variable.readonly"] = { fg = c.constant },
     ["@lsp.typemod.variable.defaultLibrary"] = { link = "@variable.builtin" },
 
     -- nvim-cmp
@@ -588,6 +605,46 @@ function M.setup(opts)
     NoiceSplitBorder = { fg = c.line_number },
     NoiceVirtualText = { fg = c.info },
   }
+
+  for _, kind in ipairs({
+    "class",
+    "enum",
+    "function",
+    "interface",
+    "macro",
+    "method",
+    "namespace",
+    "struct",
+    "type",
+  }) do
+    highlights["@lsp.typemod." .. kind .. ".declaration"] = { fg = c.entity }
+    highlights["@lsp.typemod." .. kind .. ".definition"] = { fg = c.entity }
+  end
+
+  -- Syntax files that link keywords to Function or Special.
+  for _, group in ipairs({
+    "clojureSpecial",
+    "groovyJDKBuiltin",
+    "javaScriptFunction",
+    "luaFunction",
+    "scalaKeywordModifier",
+    "sqlKeyword",
+    "swiftFuncKeyword",
+    "swiftFuncKeywordGeneral",
+    "typescriptAmbientDeclaration",
+    "typescriptCastKeyword",
+    "typescriptConstructorType",
+    "typescriptExport",
+    "typescriptImport",
+    "typescriptImportType",
+    "typescriptModule",
+    "vimFunctionMod",
+    "vimImportAutoload",
+    "zigExecution",
+    "zigVarDecl",
+  }) do
+    highlights[group] = { link = "Keyword" }
+  end
 
   for group, settings in pairs(highlights) do
     vim.api.nvim_set_hl(0, group, settings)
