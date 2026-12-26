@@ -1,47 +1,10 @@
 -- Lualine theme for Alabaster
 -- Supports both light and dark modes based on vim.o.background
 
-local colors = {
-  light = {
-    bg = "#F7F7F7",
-    fg = "#000000",
-    comment = "#9DA39A",
-    replace = "#9DA39A",
-    string = "#448C27",
-    constant = "#7A3E9D",
-    entity = "#325CC0",
-    line_highlight = "#F0F0F0",
-    statusline_bg = "#DDDDDD",
-    statusline_fg = "#474747",
-    warning = "#CB9000",
-    info = "#0083B2",
-  },
-  dark = {
-    bg = "#0E1415",
-    fg = "#CECECE",
-    comment = "#6B7678",
-    replace = "#6B7678",
-    string = "#91B362",
-    constant = "#B77FDB",
-    entity = "#6199D9",
-    line_highlight = "#1A1F20",
-    statusline_bg = "#1A1F20",
-    statusline_fg = "#999999",
-    warning = "#D9B76C",
-    info = "#5AAEBD",
-  },
-}
-
-local function get_colors()
-  if vim.o.background == "dark" then
-    return colors.dark
-  end
-  return colors.light
-end
-
 local function generate_theme()
-  local c = get_colors()
-  local bg = require("alabaster").config.transparent and "NONE" or c.line_highlight
+  local alabaster = require("alabaster")
+  local c = alabaster.colors[vim.o.background]
+  local bg = alabaster.config.transparent and "NONE" or c.line_highlight
 
   return {
     normal = {
@@ -60,7 +23,7 @@ local function generate_theme()
       c = { fg = c.statusline_fg, bg = bg },
     },
     replace = {
-      a = { fg = c.bg, bg = c.replace, gui = "bold" },
+      a = { fg = c.bg, bg = c.comment, gui = "bold" },
       b = { fg = c.fg, bg = c.statusline_bg },
       c = { fg = c.statusline_fg, bg = bg },
     },
