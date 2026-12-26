@@ -19,7 +19,7 @@ M.colors = {
     invalid_bg = "#F7E6E6",
     invalid_fg = "#660000",
 
-    warning = "#CB9000",
+    warning = "#A67400",
     info = "#0083B2",
     hint = "#448C27",
 
@@ -41,6 +41,7 @@ M.colors = {
 
     statusline_bg = "#DDDDDD",
     statusline_fg = "#474747",
+    statusline_inactive_fg = "#6E6E6E",
 
     term_black = "#000000",
     term_red = "#AA3731",
@@ -94,6 +95,7 @@ M.colors = {
 
     statusline_bg = "#1A1F20",
     statusline_fg = "#999999",
+    statusline_inactive_fg = "#6B7678",
 
     term_black = "#000000",
     term_red = "#D96468",
@@ -213,9 +215,10 @@ function M.setup(opts)
     PmenuThumb = { bg = c.punctuation },
 
     StatusLine = { fg = c.statusline_fg, bg = c.statusline_bg },
-    StatusLineNC = { fg = c.statusline_fg, bg = c.statusline_bg },
+    StatusLineNC = { fg = c.statusline_inactive_fg, bg = c.statusline_bg },
 
-    Search = { bg = c.find_match },
+    Search = { bg = c.find_match_highlight },
+    CurSearch = { bg = c.find_match },
     IncSearch = { bg = c.find_match },
 
     MatchParen = { bg = c.selection_highlight },
@@ -231,7 +234,7 @@ function M.setup(opts)
     FloatTitle = { fg = c.fg, bg = float_bg },
 
     -- Tab Line
-    TabLine = { fg = c.line_number, bg = c.statusline_bg },
+    TabLine = { fg = c.statusline_inactive_fg, bg = c.statusline_bg },
     TabLineFill = { bg = c.statusline_bg },
     TabLineSel = { fg = c.fg, bg = bg },
 
@@ -245,6 +248,7 @@ function M.setup(opts)
     ModeMsg = { fg = c.fg, bold = true },
     MoreMsg = { fg = c.string },
     Question = { fg = c.string },
+    OkMsg = { fg = c.string },
     MsgArea = { fg = c.fg },
 
     -- Special Text
@@ -272,6 +276,10 @@ function M.setup(opts)
     DiffDelete = { bg = c.diff_delete_bg, fg = c.diff_text },
     DiffText = { bg = c.selection, fg = c.diff_text },
 
+    Added = { fg = c.string },
+    Changed = { fg = c.info },
+    Removed = { fg = c.invalid_fg },
+
     -- Spelling
     SpellBad = { undercurl = true, sp = c.invalid_fg },
     SpellCap = { undercurl = true, sp = c.entity },
@@ -283,6 +291,8 @@ function M.setup(opts)
     DiagnosticWarn = { fg = c.warning },
     DiagnosticInfo = { fg = c.info },
     DiagnosticHint = { fg = c.hint },
+    DiagnosticOk = { fg = c.string },
+    DiagnosticDeprecated = { strikethrough = true, sp = c.invalid_fg },
 
     DiagnosticVirtualTextError = { fg = c.invalid_fg, bg = c.invalid_bg },
     DiagnosticVirtualTextWarn = { fg = c.warning },
@@ -293,6 +303,7 @@ function M.setup(opts)
     DiagnosticUnderlineWarn = { undercurl = true, sp = c.warning },
     DiagnosticUnderlineInfo = { undercurl = true, sp = c.info },
     DiagnosticUnderlineHint = { undercurl = true, sp = c.hint },
+    DiagnosticUnderlineOk = { undercurl = true, sp = c.string },
 
     DiagnosticSignError = { fg = c.invalid_fg },
     DiagnosticSignWarn = { fg = c.warning },
@@ -457,6 +468,13 @@ function M.setup(opts)
     CmpItemKindValue = { fg = c.constant },
     CmpItemKindVariable = { fg = c.fg },
     CmpItemMenu = { fg = c.punctuation },
+
+    -- blink.cmp (other groups link to core groups)
+    BlinkCmpLabelMatch = { link = "CmpItemAbbrMatch" },
+
+    -- snacks.nvim (other groups link to core groups)
+    SnacksPickerMatch = { link = "TelescopeMatching" },
+    SnacksPickerDir = { fg = c.punctuation },
 
     -- Telescope
     TelescopeBorder = { fg = c.line_number },

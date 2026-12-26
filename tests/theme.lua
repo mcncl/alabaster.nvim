@@ -185,4 +185,59 @@ test("symbols are constants and Clojure def and let are plain", function()
   end
 end)
 
+local function luminance(color)
+  local channels = {}
+  for i, divisor in ipairs({ 65536, 256, 1 }) do
+    local value = math.floor(color / divisor) % 256 / 255
+    channels[i] = value <= 0.04045 and value / 12.92 or ((value + 0.055) / 1.055) ^ 2.4
+  end
+  return 0.2126 * channels[1] + 0.7152 * channels[2] + 0.0722 * channels[3]
+end
+
+test("interface text has at least 3:1 contrast", function()
+  for _, style in ipairs({ "light", "dark" }) do
+    require("alabaster").setup({ style = style })
+    local normal = hl("Normal")
+    for _, group in ipairs({
+      "StatusLine",
+      "StatusLineNC",
+      "TabLine",
+      "TabLineSel",
+      "Search",
+      "CurSearch",
+      "DiagnosticError",
+      "DiagnosticWarn",
+      "DiagnosticInfo",
+      "DiagnosticHint",
+      "DiagnosticOk",
+      "WarningMsg",
+      "Added",
+      "Changed",
+      "Removed",
+    }) do
+      local colors = hl(group)
+      local text, back = luminance(colors.fg or normal.fg), luminance(colors.bg or normal.bg)
+      local ratio = (math.max(text, back) + 0.05) / (math.min(text, back) + 0.05)
+      assert(ratio >= 3, ("%s: %s is %.2f:1"):format(style, group, ratio))
+    end
+  end
+end)
+
+test("active window and current match stand out", function()
+  for _, style in ipairs({ "light", "dark" }) do
+    require("alabaster").setup({ style = style })
+    assert(not vim.deep_equal(hl("StatusLine"), hl("StatusLineNC")), style)
+    assert(hl("CurSearch").bg ~= hl("Search").bg, style)
+  end
+end)
+
+test("change and success colors come from the palette", function()
+  for _, style in ipairs({ "light", "dark" }) do
+    require("alabaster").setup({ style = style })
+    local c = require("alabaster").colors[style]
+    assert(fg("Added") == c.string and fg("Changed") == c.info and fg("Removed") == c.invalid_fg, style)
+    assert(fg("DiagnosticOk") == c.string, style)
+  end
+end)
+
 vim.cmd(failures == 0 and "qa!" or "cquit")
